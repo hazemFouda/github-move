@@ -108,7 +108,7 @@ def ass_time(t):
     return f"{int(h)}:{int(m):02d}:{s:05.2f}"
 
 
-def subtitles():
+def subtitles(now_y=400, next_y=590, title_y=390, sub_y=600, scale=1.0, extra=()):
     fam = "Amiri"
     head = f"""[Script Info]
 ScriptType: v4.00+
@@ -118,8 +118,8 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Now,{fam},210,&H0094E6F6,&H0094E6F6,&H00180C10,&H64000000,-1,0,0,0,100,100,0,0,1,6,4,5,60,60,0,178
-Style: Next,{fam},115,&H00A0B4C8,&H00A0B4C8,&H00180C10,&H64000000,-1,0,0,0,100,100,0,0,1,3,2,5,60,60,0,178
+Style: Now,{fam},{int(210*scale)},&H0094E6F6,&H0094E6F6,&H00180C10,&H64000000,-1,0,0,0,100,100,0,0,1,6,4,5,60,60,0,178
+Style: Next,{fam},{int(115*scale)},&H00A0B4C8,&H00A0B4C8,&H00180C10,&H64000000,-1,0,0,0,100,100,0,0,1,3,2,5,60,60,0,178
 Style: Title,{fam},250,&H004DB6E9,&H004DB6E9,&H00180C10,&H64000000,-1,0,0,0,100,100,0,0,1,7,5,5,60,60,0,178
 Style: Sub,{fam},120,&H00C8E8F6,&H00C8E8F6,&H00180C10,&H64000000,-1,0,0,0,100,100,0,0,1,3,2,5,60,60,0,178
 
@@ -136,11 +136,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
     # title over the intro and over the outro
     intro = song.INTRO * BAR
-    add("Title", 0.3, intro - 0.2, "يا باسم يا ابن يونس", 390, (800, 300))
-    add("Sub", 1.2, intro - 0.2, "أغنية فلكلور مصري", 600, (800, 300))
+    add("Title", 0.3, intro - 0.2, "يا باسم يا ابن يونس", title_y, (800, 300))
+    add("Sub", 1.2, intro - 0.2, "أغنية فلكلور مصري", sub_y, (800, 300))
     out_start = total - song.OUTRO * BAR
-    add("Title", out_start + 0.2, total + 2, "يا باسم يا ابن يونس", 390, (600, 1500))
-    add("Sub", out_start + 1.0, total + 2, "مع كل المحبة ♥", 600, (600, 1500))
+    add("Title", out_start + 0.2, total + 2, "يا باسم يا ابن يونس", title_y, (600, 1500))
+    add("Sub", out_start + 1.0, total + 2, "مع كل المحبة ♥", sub_y, (600, 1500))
 
     # sung lines: current line large, next line small underneath
     timeline = []
@@ -152,12 +152,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         t += bars * BAR
     for i, (start, text) in enumerate(timeline):
         end = start + 2 * BAR
-        add("Now", start - 0.15, end - 0.1, text, 400, (150, 150))
+        add("Now", start - 0.15, end - 0.1, text, now_y, (150, 150))
         if i + 1 < len(timeline) and abs(timeline[i + 1][0] - end) < 0.01:
-            add("Next", start - 0.15, end - 0.1, timeline[i + 1][1], 590, (150, 150))
+            add("Next", start - 0.15, end - 0.1, timeline[i + 1][1], next_y, (150, 150))
         elif i + 1 < len(timeline):  # an instrumental break follows: show what is coming
             nxt_start, nxt = timeline[i + 1]
-            add("Next", end, nxt_start - 0.15, nxt, 590, (300, 150))
+            add("Next", end, nxt_start - 0.15, nxt, next_y, (300, 150))
+    ev.extend(extra)
     p = os.path.join(TMP, "lyrics.ass")
     with open(p, "w", encoding="utf-8") as fh:
         fh.write(head + "\n".join(ev) + "\n")

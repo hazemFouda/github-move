@@ -300,11 +300,7 @@ def render_band():
         t += bars * BAR
 
     # mizmar follows the singer an octave up, quietly (heterophony), and answers at line ends
-    for t0, line in section_lines():
-        t = t0
-        for _, beats, deg in line:
-            add(miz, t, mizmar_note(freq(deg, 1), beats * BEAT * 0.95), 0.16)
-            t += beats * BEAT
+    # (no mizmar doubling under the singer: it masked the voice)
     # drone (D + A), very soft
     tt = np.arange(N) / SR
     drone = (np.sin(2 * np.pi * freq(0, -1) * tt) + 0.5 * np.sin(2 * np.pi * freq(4, -1) * tt)
@@ -337,10 +333,18 @@ def main():
     vox = render_vocals()
     print("playing band...")
     perc, miz, bass, drone = render_band()
-    vox = reverb(bp(vox, 90, 9000), 0.35)
+    vox = bp(vox, 120, 7500)
+    vox = vox + 0.8 * bp(vox, 1800, 4200)  # presence boost so the words cut through
+    vox = reverb(norm(vox), 0.18)
     miz = reverb(miz, 0.3)
-    mix = (1.0 * norm(vox) + 0.42 * norm(perc) + 0.38 * norm(miz)
-           + 0.3 * norm(bass) + drone)
+    # duck the band while the voice sings
+    sung = np.zeros(N)
+    for t0, _ in section_lines():
+        sung[int(t0 * SR):int((t0 + 2 * BAR) * SR)] = 1
+    k = int(0.15 * SR)
+    duck = 1 - 0.45 * np.convolve(sung, np.ones(k) / k, mode="same")
+    band = (0.42 * norm(perc) + 0.38 * norm(miz) + 0.3 * norm(bass) + drone) * duck
+    mix = 1.6 * norm(vox) + band
     # fade in / out
     tt = np.arange(N) / SR
     mix *= np.clip(tt / 0.3, 0, 1) * np.clip((N / SR - tt) / 2.5, 0, 1)
